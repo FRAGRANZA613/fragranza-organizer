@@ -1,7 +1,7 @@
 // Mi día — motor del calendario. Es JavaScript simple que dibuja dentro de
 // `root`. Guarda todo el estado (bloques, pendientes, notas, ajustes) en un
 // solo JSON por usuario a través de opts.save; el timer vive en este equipo.
-// Devuelve una función que limpia listeners e intervalos al salir de la página.
+// Generado desde el prototipo; devuelve una función que limpia al salir.
 export function startPlanner(root, opts) {
 const offs=[],timers=[];
 const on=(el,type,fn,o)=>{el.addEventListener(type,fn,o);offs.push(()=>el.removeEventListener(type,fn,o))};
@@ -43,7 +43,7 @@ const TPL={
   ventas:{n:'Día de ventas',b:[['Elegir mis 3 de hoy','enfoque',510,15],['Llamadas a prospectos (Apollo)','pipeline',540,90],['Visitas a clientes','reunion',660,120],['Seguimientos','pipeline',840,60],['Propuestas','pipeline',930,60]]}
 };
 
-let view='day',cur=new Date();cur.setHours(0,0,0,0);
+let view='day',moreOpen=false,cur=new Date();cur.setHours(0,0,0,0);
 
 /* ---------- helpers ---------- */
 const evOn=k=>S.ev.filter(e=>e.date===k).sort((a,b)=>a.start-b.start);
@@ -105,21 +105,20 @@ function dayView(){
   const nd=list.filter(e=>e.done).length,pc=list.length?Math.round(nd/list.length*100):0;
   $('#view').innerHTML=`<div class="dayg"><div style="display:grid;gap:14px;align-content:start">
     <form class="card qa" id="qaF"><input id="qaT" placeholder="Escribe y agrega: Llamar a Lexi 3pm 30m" aria-label="Agregar rápido" autocomplete="off"><button class="btn pri">Agregar</button></form>
-    <p class="qhelp">Entiende hora (3pm, 15:30), duración (30m, 1h) y “mañana”. Sin hora, va a “Por agendar”.</p>
     ${nowCard}
-    <div class="chips">${Object.entries(TYPES).filter(([t])=>tot[t]).map(([t,o])=>`<span class="chip" style="--c:${o.c}"><i class="dot"></i>${o.n} ${dur(tot[t])}</span>`).join('')}<span class="chip">Ocupado ${dur(busy)}</span></div>
     <div class="card tl" id="tl" style="height:${H+16}px">${hrs}<div class="slot" id="slots" style="top:8px;height:${H}px"></div>${evs}${nl}</div>
-    ${list.length?'':'<p class="card" style="padding:14px 16px;margin:0">Tu día está vacío. Escribe arriba lo que tienes (ej. “Cita médica 10am 1h”) o usa una plantilla de día.</p>'}<p class="mut" style="font-size:13px;margin:0">Toca un bloque para editarlo. Arrastra ⋮⋮ para moverlo y la rayita de abajo para alargarlo. Toca un espacio vacío para agregar.</p></div>
+    ${list.length?'':'<p class="card" style="padding:14px 16px;margin:0">Tu día está vacío. Escribe arriba lo que tienes (ej. “Cita médica 10am 1h”) o abre Más herramientas → Plantillas.</p>'}<p class="mut" style="font-size:13px;margin:0">Toca un bloque para editarlo · arrastra ⋮⋮ para moverlo.</p></div>
   <aside class="side">
+    <section class="card tool"><h3>Mis 3 de hoy</h3><div class="top3">${t3.map((x,i)=>`<label><input type="checkbox" data-t3c="${i}" ${x.d?'checked':''} aria-label="Hecho ${i+1}"><input type="text" data-t3="${i}" value="${esc(x.t)}" placeholder="Prioridad ${i+1}"></label>`).join('')}</div></section>
+    <section class="card tool"><h3>Por agendar <button class="btn" id="auto">Acomodar en huecos</button></h3>
+      <div>${S.inbox.map(x=>`<div class="li" style="--c:${TYPES[x.type].c}"><i class="dot"></i><span class="t">${esc(x.title)} <span class="mut" style="font-size:13px">${dur(x.dur)}</span></span><button class="mini" data-sch="${x.id}">Agendar</button><button class="mini" data-rm="${x.id}" aria-label="Quitar">✕</button></div>`).join('')||'<p class="mut" style="margin:0;font-size:14px">Todo agendado.</p>'}</div>
+      <form class="addf" id="inF"><input id="inT" placeholder="Nuevo pendiente" aria-label="Nuevo pendiente"><select id="inD" aria-label="Duración">${[15,30,45,60,90].map(m=>`<option value="${m}" ${m===30?'selected':''}>${dur(m)}</option>`).join('')}</select><button class="btn pri" aria-label="Agregar">+</button></form></section>
+    <details class="more" ${moreOpen?'open':''}><summary>Más herramientas</summary><div class="side">
     <section class="card tool" id="timerT"><h3>Timer <span class="mut" id="tmLbl" style="font-size:13px;font-weight:500"></span></h3>
       <div class="tmr" id="tmBig">25:00</div>
       <div class="pre">${[[15,'15 min'],[25,'Pomodoro 25'],[45,'45 min'],[60,'1 hora']].map(([m,l])=>`<button data-free="${m}">${l}</button>`).join('')}</div>
       <div class="acts"><button class="btn pri" id="tmGo">▶ Iniciar</button><button class="btn" id="tmRs">Reiniciar</button></div></section>
     <section class="card tool"><h3>Balance del día</h3><div class="score"><b>${nd}/${list.length}</b><span class="mut">bloques hechos · ${pc}%</span></div><div class="bar" style="margin-bottom:12px"><i style="width:${pc}%;background:var(--acc)"></i></div><div class="bal">${bal||'<span class="mut">Sin bloques</span>'}</div><p class="mut" style="font-size:13px;margin:10px 0 0">${goalMsg}</p></section>
-    <section class="card tool"><h3>Mis 3 de hoy</h3><div class="top3">${t3.map((x,i)=>`<label><input type="checkbox" data-t3c="${i}" ${x.d?'checked':''} aria-label="Hecho ${i+1}"><input type="text" data-t3="${i}" value="${esc(x.t)}" placeholder="Prioridad ${i+1}"></label>`).join('')}</div></section>
-    <section class="card tool"><h3>Por agendar <button class="btn" id="auto">Acomodar en huecos</button></h3>
-      <div>${S.inbox.map(x=>`<div class="li" style="--c:${TYPES[x.type].c}"><i class="dot"></i><span class="t">${esc(x.title)} <span class="mut" style="font-size:13px">${dur(x.dur)}</span></span><button class="mini" data-sch="${x.id}">Agendar</button><button class="mini" data-rm="${x.id}" aria-label="Quitar">✕</button></div>`).join('')||'<p class="mut" style="margin:0;font-size:14px">Todo agendado.</p>'}</div>
-      <form class="addf" id="inF"><input id="inT" placeholder="Nuevo pendiente" aria-label="Nuevo pendiente"><select id="inD" aria-label="Duración">${[15,30,45,60,90].map(m=>`<option value="${m}" ${m===30?'selected':''}>${dur(m)}</option>`).join('')}</select><button class="btn pri" aria-label="Agregar">+</button></form></section>
     <section class="card tool"><h3>Huecos libres</h3><div class="gaps">${gp.length?gp.map(([a,b])=>`<div class="li"><span class="t">${h12(a)} – ${h12(b)}</span><span class="mut">${dur(b-a)}</span><button class="mini" data-qa="${a}">Usar</button></div>`).join(''):'<span class="mut">Día lleno entre 8 am y 7 pm.</span>'}</div></section>
     <section class="card tool"><h3>Notas del día</h3><textarea class="notes" id="notes" placeholder="Lo que no quieres olvidar hoy…">${esc(S.notes[k]||'')}</textarea></section>
     <section class="card tool"><h3>Plantillas de día</h3><div class="acts">${Object.entries(TPL).map(([k,o])=>`<button class="btn" data-tpl="${k}">${o.n}</button>`).join('')}</div><p class="mut" style="font-size:13px;margin:8px 0 0">Llena el día con tu rutina sin pisar lo que ya tienes.</p></section>
@@ -129,6 +128,7 @@ function dayView(){
       <label>Meta pipeline<select data-cfg="goal">${[30,60,90,120,150,180,240].map(m=>`<option value="${m}" ${m===TYPES.pipeline.goal?'selected':''}>${dur(m)}</option>`).join('')}</select></label></div></section>
     <section class="card tool"><h3>Atajos</h3><div class="acts">
       <button class="btn" id="cpy">Copiar plan del día</button><button class="btn" id="mvT">Pasar pendientes a mañana</button><button class="btn" id="dup">Copiar este día a mañana</button><button class="btn" id="clr" style="color:#c0392b">Borrar este día</button></div></section>
+    </div></details>
   </aside></div>`;
   paintTimer();
 }
@@ -143,8 +143,7 @@ function weekView(){
     cols+=`<div class="col" data-day="${k}" style="height:${H}px" role="button" aria-label="${DIA[d.getDay()]} ${d.getDate()}">${l.filter(e=>e.start+e.dur>W0*60&&e.start<W1*60).map(e=>{const s=Math.max(e.start,W0*60);l.forEach(()=>{});return `<div class="b" style="--c:${TYPES[e.type].c};top:${(s-W0*60)*P}px;height:${Math.max(4,(Math.min(e.start+e.dur,W1*60)-s)*P-1)}px">${esc(e.title)}</div>`}).join('')}</div>`;
     l.forEach(e=>{sums[e.type]=(sums[e.type]||0)+e.dur;all+=e.dur});
     wl+=`<h4>${DIA[d.getDay()][0].toUpperCase()+DIA[d.getDay()].slice(1)} ${d.getDate()}</h4>`+(l.map(e=>`<div class="li" style="--c:${TYPES[e.type].c}" data-day="${k}"><i class="dot"></i><span class="t">${esc(e.title)}</span><span class="mut">${h12(e.start)}</span></div>`).join('')||'<div class="li mut">Libre</div>');}
-  $('#view').innerHTML=`<div class="sumr"><div class="card"><span class="mut">Horas planificadas</span><b>${dur(all)}</b></div><div class="card" style="--c:${TYPES.pipeline.c}"><span class="mut">Pipeline</span><b>${dur(sums.pipeline||0)}</b></div><div class="card"><span class="mut">Reuniones</span><b>${dur(sums.reunion||0)}</b></div><div class="card"><span class="mut">Refills</span><b>${dur(sums.refill||0)}</b></div></div>
-  <div class="card wk">${hd}${cols}</div><div class="card wl">${wl}</div>${legend()}<p class="mut" style="font-size:13px">Toca un día para abrirlo.</p>`;
+  $('#view').innerHTML=`<div class="card wk">${hd}${cols}</div><div class="card wl">${wl}</div>${legend()}`;
 }
 const legend=()=>`<div class="legend">${Object.values(TYPES).map(o=>`<span class="chip" style="--c:${o.c}"><i class="dot"></i>${o.n}</span>`).join('')}</div>`;
 
@@ -303,6 +302,7 @@ on(root,'input',ev=>{const t=ev.target,k=key(cur);
   if(t.dataset.t3!=null||t.dataset.t3c!=null){const a=S.top3[k]||(S.top3[k]=[{t:'',d:false},{t:'',d:false},{t:'',d:false}]);if(t.dataset.t3!=null)a[t.dataset.t3].t=t.value;else a[t.dataset.t3c].d=t.checked;save()}});
 on(root,'keydown',ev=>{const e=ev.target.closest?.('.ev');if(e&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openEd(S.ev.find(x=>x.id===e.dataset.id))}});
 
+on(root,'toggle',ev=>{if(ev.target.classList?.contains('more'))moreOpen=ev.target.open},true);
 $('#fab').onclick=()=>{const isT=key(cur)===key(new Date());openEd({id:null,title:'',type:'pipeline',date:key(cur),start:isT?Math.ceil(nowMin()/15)*15:9*60,dur:30,notes:'',done:false})};
 $('#prev').onclick=()=>{step(-1)};$('#next').onclick=()=>{step(1)};
 $('#tday').onclick=()=>{cur=new Date();cur.setHours(0,0,0,0);render();if(view==='day')scrollNow()};

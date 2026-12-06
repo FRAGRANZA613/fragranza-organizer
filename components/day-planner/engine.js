@@ -31,6 +31,36 @@ const DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado']
 const uid=()=>Math.random().toString(36).slice(2,9);
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 
+/* ---------- sample data ---------- */
+function sample(){
+  const ev=[],T=new Date();T.setHours(0,0,0,0);
+  const add=(d,t,ty,s,du,no='')=>ev.push({id:uid(),date:key(d),title:t,type:ty,start:s,dur:du,notes:no,done:false});
+  for(let i=-35;i<=45;i++){
+    const d=addD(T,i),w=d.getDay();if(i===0)continue;
+    if(w===6)continue;
+    add(d,'Elegir mis 3 de hoy','enfoque',8*60+30,15);
+    if(w!==0){add(d,'Ruta de refills','refill',9*60,120,'Paradas del Scent Scheduler');
+      add(d,'Seguimientos de pipeline','pipeline',11*60+30,60);
+      if(w%2)add(d,'Cotizaciones y propuestas','pipeline',15*60,45);
+      if(w===1)add(d,'Reunión de equipo','reunion',8*60,30);
+      if(w===3||w===4)add(d,'Visita a cliente','reunion',13*60+30,60);
+      if(w===5)add(d,'Cobros y Zoho Books','admin',16*60,60);}
+  }
+  add(T,'Elegir mis 3 de hoy','enfoque',8*60+30,15,'Escoge las 3 cosas que mueven el negocio hoy');
+  add(T,'Ruta de refills — 6 paradas','refill',9*60,120,'Valiant, Casa Hotels Group, Quadro Condo…');
+  add(T,'Seguimiento: Quadro Condo y Warwick','pipeline',11*60+15,45,'Robert Escobar · Lexi');
+  add(T,'Almuerzo','cita',12*60+30,45);
+  add(T,'Llamada con Darrick (Chase)','reunion',13*60+30,30,'Botellas 200 mL y envío desde China');
+  add(T,'Propuesta JTDLUXE (Rimini PLUS)','pipeline',14*60+15,60);
+  add(T,'Cita médica','cita',16*60,60);
+  add(T,'Cobros pendientes en Zoho','admin',17*60+30,30);
+  add(addD(T,1),'Visita Bal Harbour 101 — Adrian','reunion',10*60,60,'Instalación por HVAC');
+  return {ev,inbox:[
+    {id:uid(),title:'Llamar a Beauty House (TikTok Live)',type:'pipeline',dur:20},
+    {id:uid(),title:'Cotizar 40 Capri para Panamá',type:'pipeline',dur:30},
+    {id:uid(),title:'Revisar inventario de aceites',type:'admin',dur:30}
+  ],top3:{},notes:{}};
+}
 let S=opts.initial&&opts.initial.ev?opts.initial:{ev:[],inbox:[],top3:{},notes:{}};
 S.top3=S.top3||{};S.notes=S.notes||{};S.inbox=S.inbox||[];
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>opts.save(JSON.parse(JSON.stringify(S))),600)};
@@ -106,8 +136,9 @@ function dayView(){
   $('#view').innerHTML=`<div class="dayg"><div style="display:grid;gap:14px;align-content:start">
     <form class="card qa" id="qaF"><input id="qaT" placeholder="Escribe y agrega: Llamar a Lexi 3pm 30m" aria-label="Agregar rápido" autocomplete="off"><button class="btn pri">Agregar</button></form>
     ${nowCard}
+${list.length?'':'<p class="card" style="padding:14px 16px;margin:0">Tu día está vacío. Escribe arriba lo que tienes (ej. “Cita médica 10am 1h”) o abre Más herramientas → Plantillas. <button class="btn pri" id="ldS" style="margin-top:8px">Cargar el ejemplo del prototipo</button></p>'}
     <div class="card tl" id="tl" style="height:${H+16}px">${hrs}<div class="slot" id="slots" style="top:8px;height:${H}px"></div>${evs}${nl}</div>
-    ${list.length?'':'<p class="card" style="padding:14px 16px;margin:0">Tu día está vacío. Escribe arriba lo que tienes (ej. “Cita médica 10am 1h”) o abre Más herramientas → Plantillas.</p>'}<p class="mut" style="font-size:13px;margin:0">Toca un bloque para editarlo · arrastra ⋮⋮ para moverlo.</p></div>
+    <p class="mut" style="font-size:13px;margin:0">Toca un bloque para editarlo · arrastra ⋮⋮ para moverlo.</p></div>
   <aside class="side">
     <section class="card tool"><h3>Mis 3 de hoy</h3><div class="top3">${t3.map((x,i)=>`<label><input type="checkbox" data-t3c="${i}" ${x.d?'checked':''} aria-label="Hecho ${i+1}"><input type="text" data-t3="${i}" value="${esc(x.t)}" placeholder="Prioridad ${i+1}"></label>`).join('')}</div></section>
     <section class="card tool"><h3>Por agendar <button class="btn" id="auto">Acomodar en huecos</button></h3>
@@ -263,6 +294,7 @@ on(root,'click',ev=>{
     try{navigator.clipboard.writeText(txt).then(()=>toast('Plan copiado'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}return}
   if(t.id==='mvT'){snap();const k=key(cur),nk=key(addD(cur,1));let n=0;S.ev.forEach(e=>{if(e.date===k&&!e.done&&e.type!=='refill'&&e.type!=='enfoque'){e.date=nk;n++}});save();render();toast(`${n} bloque(s) pasados a mañana`,true);return}
   if(t.id==='dup'){snap();const k=key(cur),nk=key(addD(cur,1));evOn(k).forEach(e=>S.ev.push({...e,id:uid(),date:nk,done:false}));save();toast('Día copiado a mañana',true);return}
+  if(t.id==='ldS'){snap();const x=sample();S.ev=S.ev.concat(x.ev);S.inbox=S.inbox.concat(x.inbox);save();render();toast('Ejemplo cargado',true);return}
   if(t.id==='clr'){snap();const k=key(cur);S.ev=S.ev.filter(e=>e.date!==k);save();render();toast('Día borrado',true);return}
 });
 function place(x,quiet){const k=key(cur),isT=k===key(new Date()),from=isT?Math.max(8*60,Math.ceil(nowMin()/15)*15):8*60;const g=gaps(k,from).find(([a,b])=>b-a>=x.dur);

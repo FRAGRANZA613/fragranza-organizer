@@ -28,7 +28,7 @@
 .mdp .side{position:sticky;top:130px;align-self:start;max-height:calc(100vh - 140px);overflow:auto}}
 .mdp .now{padding:14px 16px;display:grid;gap:10px;border-left:6px solid var(--c,var(--acc))}
 .mdp .now .lbl{font-size:13px;color:var(--mut);font-weight:600}
-.mdp .now h2{margin:0;font-size:22px;line-height:1.15}
+.mdp .now h2{margin:0;font-size:22px;font-weight:700;line-height:1.15}
 .mdp .now .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mdp .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}
 .mdp .bar i{display:block;height:100%;background:var(--c,var(--acc));border-radius:9px}
@@ -55,7 +55,7 @@
 .mdp .nowl::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
 .mdp .side{display:grid;gap:14px;align-content:start}
 .mdp .tool{padding:14px 16px}
-.mdp .tool h3{margin:0 0 10px;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mdp .tool h3{margin:0 0 10px;font-size:17px;font-weight:650;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .mdp .tool h3 .btn{min-height:36px;padding:0 12px;font-size:13px}
 .mdp .tmr{font-size:clamp(44px,12vw,58px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-1px}
 .mdp .pre{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -70,7 +70,7 @@
 .mdp .addf{display:flex;gap:6px;margin-top:8px}
 .mdp .addf input,.mdp .addf select{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 10px;font-size:16px}
 .mdp .addf input{flex:1}
-.mdp .top3 label{display:flex;gap:10px;align-items:center;padding:4px 0}
+.mdp .tool .top3 label{display:flex;font-size:16px;color:var(--ink);font-weight:400;gap:10px;align-items:center;padding:4px 0}
 .mdp .top3 input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .mdp .top3 input[type=text]{flex:1;min-height:40px;border:0;border-bottom:1px solid var(--line);background:none;font-size:16px;padding:0 2px}
 .mdp textarea.notes{width:100%;min-height:90px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:10px;font-size:16px;resize:vertical}

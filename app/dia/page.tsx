@@ -14,6 +14,10 @@ const TYPE: Record<string, string> = {
   cerrar: "pipeline", seguimiento: "pipeline", distribuidor: "pipeline", vip: "pipeline",
   cobrar: "admin", operativo: "admin",
 };
+/** Los pendientes que se hacen por email van con su propio color. */
+const BY_ACTION: Record<string, string> = {
+  email: "email",
+};
 
 export default async function DiaPage() {
   const supabase = supabaseServer();
@@ -53,7 +57,7 @@ export default async function DiaPage() {
         src: "item" as const,
         title: i.title,
         notes: i.notes ?? "",
-        type: TYPE[i.category] ?? "enfoque",
+        type: BY_ACTION[i.action_type] ?? TYPE[i.category] ?? "enfoque",
         date: i.focus_on
           ? String(i.focus_on).slice(0, 10)
           : new Date(i.due as string).toLocaleDateString("en-CA", { timeZone: "America/New_York" }),

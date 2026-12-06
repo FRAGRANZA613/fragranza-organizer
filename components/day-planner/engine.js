@@ -10,6 +10,7 @@ const every=(fn,ms)=>{timers.push(setInterval(fn,ms))};
 const TYPES={
   pipeline:{n:'Pipeline',c:'#c96442',goal:120},
   reunion:{n:'Reunión',c:'#2f62d6'},
+  email:{n:'Email',c:'#0f8a8f'},
   cita:{n:'Cita / personal',c:'#8b4cc9'},
   enfoque:{n:'Enfoque',c:'#c99400'},
   admin:{n:'Admin / cobros',c:'#5d6772'}
@@ -41,7 +42,7 @@ function sample(){
     const d=addD(T,i),w=d.getDay();if(i===0)continue;
     if(w===6)continue;
     add(d,'Elegir mis 3 de hoy','enfoque',8*60+30,15);
-    if(w!==0){add(d,'Correos y clientes','admin',9*60,60);
+    if(w!==0){add(d,'Correos y clientes','email',9*60,60);
       add(d,'Seguimientos de pipeline','pipeline',11*60+30,60);
       if(w%2)add(d,'Cotizaciones y propuestas','pipeline',15*60,45);
       if(w===1)add(d,'Reunión de equipo','reunion',8*60,30);
@@ -49,7 +50,7 @@ function sample(){
       if(w===5)add(d,'Cobros y Zoho Books','admin',16*60,60);}
   }
   add(T,'Elegir mis 3 de hoy','enfoque',8*60+30,15,'Escoge las 3 cosas que mueven el negocio hoy');
-  add(T,'Correos y clientes','admin',9*60,60);
+  add(T,'Correos y clientes','email',9*60,60);
   add(T,'Seguimiento: Quadro Condo y Warwick','pipeline',11*60+15,45,'Robert Escobar · Lexi');
   add(T,'Almuerzo','cita',12*60+30,45);
   add(T,'Llamada con Darrick (Chase)','reunion',13*60+30,30,'Botellas 200 mL y envío desde China');
@@ -70,7 +71,7 @@ function applyCfg(){S.cfg=Object.assign({h0:6,h1:22,goal:120},S.cfg||{});H0=S.cf
 applyCfg();
 let U=null;const snap=()=>{U=JSON.stringify(S)};
 const TPL={
-  oficina:{n:'Día de oficina',b:[['Elegir mis 3 de hoy','enfoque',510,15],['Correos y clientes','admin',540,60],['Seguimientos de pipeline','pipeline',600,90],['Cotizaciones y propuestas','pipeline',840,60],['Inventario y pedidos','admin',960,45]]},
+  oficina:{n:'Día de oficina',b:[['Elegir mis 3 de hoy','enfoque',510,15],['Correos y clientes','email',540,60],['Seguimientos de pipeline','pipeline',600,90],['Cotizaciones y propuestas','pipeline',840,60],['Inventario y pedidos','admin',960,45]]},
   ventas:{n:'Día de ventas',b:[['Elegir mis 3 de hoy','enfoque',510,15],['Llamadas a prospectos (Apollo)','pipeline',540,90],['Visitas a clientes','reunion',660,120],['Seguimientos','pipeline',840,60],['Propuestas','pipeline',930,60]]}
 };
 
@@ -312,7 +313,7 @@ function parseQ(raw){
   else if(m=s.match(/(?:a las\s+)?(\d{1,2}):(\d{2})/i)){let h=Number(m[1]);if(h<7)h+=12;st=h*60+Number(m[2]);s=s.replace(m[0],' ')}
   else if(m=s.match(/a las\s+(\d{1,2})(?!\d)/i)){let h=Number(m[1]);if(h<7)h+=12;st=h*60;s=s.replace(m[0],' ')}
   const low=raw.toLowerCase();
-  const ty=/m[ée]dic|doctor|dentist|pediatr|cita|almuerzo|gym|personal/.test(low)?'cita':/reuni|meeting|zoom|llamada con|visita/.test(low)?'reunion':/cobr|zoho|factur|pago|banco|inventario/.test(low)?'admin':/enfoque|planear|prioridad/.test(low)?'enfoque':'pipeline';
+  const ty=/m[ée]dic|doctor|dentist|pediatr|cita|almuerzo|gym|personal/.test(low)?'cita':/reuni|meeting|zoom|llamada con|visita/.test(low)?'reunion':/e-?mail|correo/.test(low)?'email':/cobr|zoho|factur|pago|banco|inventario/.test(low)?'admin':/enfoque|planear|prioridad/.test(low)?'enfoque':'pipeline';
   return {title:s.replace(/\s+/g,' ').trim()||'Sin título',date:key(d),start:st,dur:du||30,type:ty};
 }
 on(root,'change',ev=>{const c=ev.target.dataset?.cfg;if(!c)return;snap();S.cfg[c]=Number(ev.target.value);if(S.cfg.h1-S.cfg.h0<6)S.cfg.h1=S.cfg.h0+10;applyCfg();save();render();toast('Ajuste guardado',true)});

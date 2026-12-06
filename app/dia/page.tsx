@@ -1,10 +1,19 @@
-// /dia — Mi día. Carga el calendario guardado de quien entra y se lo pasa
-// al componente, que se encarga de todo lo demás.
+// /dia — Smart Calendar. Carga el calendario guardado de quien entra, más
+// los seguimientos del Pipeline y los pendientes de Enfoque que tienen fecha,
+// para que aparezcan solos en "Por agendar" el día que tocan.
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { DayPlanner } from "@/components/DayPlanner";
+import { DayPlanner, type ExternalTask } from "@/components/DayPlanner";
 
 export const dynamic = "force-dynamic";
+
+/** Cuánto tiempo apartar según cómo se hace el pendiente. */
+const DUR: Record<string, number> = { llamada: 15, email: 15, whatsapp: 15, fisico: 60 };
+/** Color del bloque según la categoría de Enfoque. */
+const TYPE: Record<string, string> = {
+  cerrar: "pipeline", seguimiento: "pipeline", distribuidor: "pipeline", vip: "pipeline",
+  cobrar: "admin", operativo: "admin",
+};
 
 export default async function DiaPage() {
   const supabase = supabaseServer();
@@ -14,11 +23,43 @@ export default async function DiaPage() {
 
   if (!user) redirect("/login");
 
-  const { data } = await supabase
-    .from("planner_state")
-    .select("data")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data }, { data: deals }, { data: items }] = await Promise.all([
+    supabase.from("planner_state").select("data").eq("user_id", user.id).maybeSingle(),
+    supabase
+      .from("deals")
+      .select("id, contact, company, next_step, follow_up_on, stage")
+      .not("follow_up_on", "is", null)
+      .not("stage", "in", "(ganado,perdido)"),
+    supabase
+      .from("items")
+      .select("id, title, notes, status, due, focus_on, category, action_type")
+      .neq("status", "done"),
+  ]);
 
-  return <DayPlanner userId={user.id} initial={data?.data ?? null} />;
+  const external: ExternalTask[] = [
+    ...(deals ?? []).map((d) => ({
+      id: `deal:${d.id}`,
+      src: "deal" as const,
+      title: `Seguimiento: ${d.company || d.contact}`,
+      notes: d.next_step ?? "",
+      type: "pipeline",
+      date: String(d.follow_up_on).slice(0, 10),
+      dur: 30,
+    })),
+    ...(items ?? [])
+      .filter((i) => (i.focus_on || i.due) && i.category !== "algun_dia")
+      .map((i) => ({
+        id: `item:${i.id}`,
+        src: "item" as const,
+        title: i.title,
+        notes: i.notes ?? "",
+        type: TYPE[i.category] ?? "enfoque",
+        date: i.focus_on
+          ? String(i.focus_on).slice(0, 10)
+          : new Date(i.due as string).toLocaleDateString("en-CA", { timeZone: "America/New_York" }),
+        dur: DUR[i.action_type] ?? 30,
+      })),
+  ];
+
+  return <DayPlanner userId={user.id} initial={data?.data ?? null} external={external} />;
 }

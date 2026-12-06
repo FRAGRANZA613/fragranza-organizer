@@ -1,4 +1,9 @@
 export function startPlanner(
   root: HTMLElement,
-  opts: { initial: unknown; save: (data: unknown) => void | Promise<void> }
+  opts: {
+    initial: unknown;
+    external?: unknown[];
+    onDone?: (ext: string) => void | Promise<void>;
+    save: (data: unknown) => void | Promise<void>;
+  }
 ): () => void;

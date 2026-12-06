@@ -1,7 +1,8 @@
 "use client";
 
-// Mi día — calendario personal: día, semana, mes y año, timer, avisos,
-// plantillas y "agregar escribiendo". El dibujo y la lógica viven en
+// Smart Calendar — calendario personal: día, semana, mes y año, timer,
+// avisos, plantillas y "agregar escribiendo". Recibe los seguimientos del
+// Pipeline y los pendientes de Enfoque como "external". El dibujo y la lógica viven en
 // day-planner/engine.js; aquí solo se monta y se guarda en Supabase.
 
 import { useEffect, useRef, useState } from "react";
@@ -10,12 +11,23 @@ import { MARKUP } from "@/components/day-planner/markup";
 import { startPlanner } from "@/components/day-planner/engine";
 import "@/components/day-planner/planner.css";
 
+export interface ExternalTask {
+  id: string;
+  src: "deal" | "item";
+  title: string;
+  notes: string;
+  type: string;
+  date: string;
+  dur: number;
+}
+
 interface Props {
   userId: string;
   initial: unknown;
+  external: ExternalTask[];
 }
 
-export function DayPlanner({ userId, initial }: Props) {
+export function DayPlanner({ userId, initial, external }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
@@ -26,6 +38,12 @@ export function DayPlanner({ userId, initial }: Props) {
     root.innerHTML = MARKUP;
     const stop = startPlanner(root, {
       initial,
+      external,
+      // Hecho en el calendario = hecho en Enfoque.
+      onDone: async (ext: string) => {
+        if (!ext.startsWith("item:")) return;
+        await supabase.from("items").update({ status: "done" }).eq("id", ext.slice(5));
+      },
       save: async (data: unknown) => {
         const { error: e } = await supabase
           .from("planner_state")

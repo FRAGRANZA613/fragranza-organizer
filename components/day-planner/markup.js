@@ -1,6 +1,6 @@
 // HTML estático de Mi día; el motor lo llena.
 export const MARKUP = `<header class="top"><div class="in">
-  <h1 id="ttl">Mi día<small id="sub"></small></h1>
+  <h1 id="ttl">Smart Calendar<small id="sub"></small></h1>
   <div class="seg" role="group" aria-label="Vista">
     <button data-v="day" aria-pressed="true">Día</button><button data-v="week" aria-pressed="false">Semana</button><button data-v="month" aria-pressed="false">Mes</button><button data-v="year" aria-pressed="false">Año</button>
   </div>

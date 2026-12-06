@@ -31,7 +31,7 @@ type Section = {
 
 const SECTIONS: Section[] = [
   { href: "/", label: "Inicio", icon: Home },
-  { href: "/dia", label: "Mi día", icon: CalendarDays },
+  { href: "/dia", label: "Smart Calendar", icon: CalendarDays },
   { href: "/enfoque", label: "Enfoque", icon: ListChecks },
   { href: "/scents", label: "Scent Scheduler", icon: CalendarClock },
   { href: "/precios", label: "Precios", icon: Tag },

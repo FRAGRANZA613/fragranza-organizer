@@ -10,11 +10,13 @@ const every=(fn,ms)=>{timers.push(setInterval(fn,ms))};
 const TYPES={
   pipeline:{n:'Pipeline',c:'#c96442',goal:120},
   reunion:{n:'Reunión',c:'#2f62d6'},
-  refill:{n:'Refills',c:'#0e8f8a'},
   cita:{n:'Cita / personal',c:'#8b4cc9'},
   enfoque:{n:'Enfoque',c:'#c99400'},
   admin:{n:'Admin / cobros',c:'#5d6772'}
 };
+const TY=t=>TY(t)||TYPES.admin;
+const EXT=(typeof opts!=='undefined'&&opts.external)||[];
+const onDone=(typeof opts!=='undefined'&&opts.onDone)||(()=>{});
 const DURS=[15,30,45,60,90,120];
 const PX=1.4;let H0=6,H1=22;
 const $=s=>root.querySelector(s);
@@ -39,7 +41,7 @@ function sample(){
     const d=addD(T,i),w=d.getDay();if(i===0)continue;
     if(w===6)continue;
     add(d,'Elegir mis 3 de hoy','enfoque',8*60+30,15);
-    if(w!==0){add(d,'Ruta de refills','refill',9*60,120,'Paradas del Scent Scheduler');
+    if(w!==0){add(d,'Correos y clientes','admin',9*60,60);
       add(d,'Seguimientos de pipeline','pipeline',11*60+30,60);
       if(w%2)add(d,'Cotizaciones y propuestas','pipeline',15*60,45);
       if(w===1)add(d,'Reunión de equipo','reunion',8*60,30);
@@ -47,7 +49,7 @@ function sample(){
       if(w===5)add(d,'Cobros y Zoho Books','admin',16*60,60);}
   }
   add(T,'Elegir mis 3 de hoy','enfoque',8*60+30,15,'Escoge las 3 cosas que mueven el negocio hoy');
-  add(T,'Ruta de refills — 6 paradas','refill',9*60,120,'Valiant, Casa Hotels Group, Quadro Condo…');
+  add(T,'Correos y clientes','admin',9*60,60);
   add(T,'Seguimiento: Quadro Condo y Warwick','pipeline',11*60+15,45,'Robert Escobar · Lexi');
   add(T,'Almuerzo','cita',12*60+30,45);
   add(T,'Llamada con Darrick (Chase)','reunion',13*60+30,30,'Botellas 200 mL y envío desde China');
@@ -68,7 +70,6 @@ function applyCfg(){S.cfg=Object.assign({h0:6,h1:22,goal:120},S.cfg||{});H0=S.cf
 applyCfg();
 let U=null;const snap=()=>{U=JSON.stringify(S)};
 const TPL={
-  ruta:{n:'Día de ruta',b:[['Elegir mis 3 de hoy','enfoque',510,15],['Ruta de refills','refill',540,180],['Seguimientos de pipeline','pipeline',780,60],['Cobros y Zoho','admin',960,30]]},
   oficina:{n:'Día de oficina',b:[['Elegir mis 3 de hoy','enfoque',510,15],['Correos y clientes','admin',540,60],['Seguimientos de pipeline','pipeline',600,90],['Cotizaciones y propuestas','pipeline',840,60],['Inventario y pedidos','admin',960,45]]},
   ventas:{n:'Día de ventas',b:[['Elegir mis 3 de hoy','enfoque',510,15],['Llamadas a prospectos (Apollo)','pipeline',540,90],['Visitas a clientes','reunion',660,120],['Seguimientos','pipeline',840,60],['Propuestas','pipeline',930,60]]}
 };
@@ -83,6 +84,7 @@ function lanes(list){ // side-by-side layout for overlaps
   const flush=()=>{const cols=[];group.forEach(e=>{let i=cols.findIndex(c=>c<=e.start);if(i<0){i=cols.length;cols.push(0)}cols[i]=e.start+e.dur;e._c=i});group.forEach(e=>{e._n=cols.length;out.push(e)});group=[]};
   list.forEach(e=>{if(e.start>=end&&group.length)flush();group.push(e);end=Math.max(end,e.start+e.dur)});flush();return out;
 }
+function extFor(k){const tk=key(new Date());return EXT.filter(x=>(k===tk?x.date<=k:x.date===k)&&!S.ev.some(e=>e.ext===x.id)&&!(S.dis&&S.dis[x.id]))}
 function gaps(k,from=8*60,to=19*60){
   const g=[];let t=from;evOn(k).forEach(e=>{if(e.start>t)g.push([t,Math.min(e.start,to)]);t=Math.max(t,e.start+e.dur)});if(t<to)g.push([t,to]);return g.filter(x=>x[1]-x[0]>=15);
 }
@@ -92,7 +94,7 @@ function head(){
   const T=new Date();T.setHours(0,0,0,0);
   root.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   let t,s;
-  if(view==='day'){t=key(cur)===key(T)?'Mi día':DIA[cur.getDay()][0].toUpperCase()+DIA[cur.getDay()].slice(1);s=`${DIA[cur.getDay()]} ${cur.getDate()} de ${MES[cur.getMonth()]}`}
+  if(view==='day'){t=key(cur)===key(T)?'Smart Calendar':DIA[cur.getDay()][0].toUpperCase()+DIA[cur.getDay()].slice(1);s=`${DIA[cur.getDay()]} ${cur.getDate()} de ${MES[cur.getMonth()]}`}
   else if(view==='week'){const a=addD(cur,-((cur.getDay()+6)%7)),b=addD(a,6);t='Mi semana';s=`${a.getDate()} ${MES[a.getMonth()].slice(0,3)} – ${b.getDate()} ${MES[b.getMonth()].slice(0,3)}`}
   else if(view==='month'){t=MES[cur.getMonth()][0].toUpperCase()+MES[cur.getMonth()].slice(1);s=String(cur.getFullYear())}
   else{t=String(cur.getFullYear());s='Horas planificadas por día'}
@@ -106,13 +108,13 @@ function dayView(){
   const nxt=list.filter(e=>!e.done&&(isT?e.start>=nm:true)).slice(0,live?2:3);
   const H=(H1-H0)*60*PX;
   let hrs='';for(let h=H0;h<=H1;h++){const y=(h-H0)*60*PX;hrs+=`<div class="hr" style="top:${y+8}px"><span>${h12(h*60).replace(':00','')}</span></div>`;if(h<H1)hrs+=`<div class="half" style="top:${y+8+30*PX}px"></div>`}
-  const evs=lanes(list).map(e=>{const t=TYPES[e.type],top=(e.start-H0*60)*PX+8,h=Math.max(e.dur*PX-2,22);
+  const evs=lanes(list).map(e=>{const t=TY(e.type),top=(e.start-H0*60)*PX+8,h=Math.max(e.dur*PX-2,22);
     return `<div class="ev${e.done?' done':''}${live&&live.id===e.id?' live':''}" data-id="${e.id}" style="--c:${t.c};top:${top}px;height:${h}px;left:calc(54px + (100% - 62px) * ${e._c}/${e._n});width:calc((100% - 62px)/${e._n} - 4px)" tabindex="0" role="button" aria-label="${esc(e.title)}, ${h12(e.start)}">
       <b>${e.series?'↻ ':''}${esc(e.title)}</b>${h>34?`<small>${h12(e.start)} · ${dur(e.dur)}</small>`:''}
       <span class="grip" aria-hidden="true">⋮⋮</span><span class="rs" aria-hidden="true"></span></div>`}).join('');
   const nl=isT&&nm>=H0*60&&nm<=H1*60?`<div class="nowl" style="top:${(nm-H0*60)*PX+8}px"></div>`:'';
-  const nowCard=live?`<section class="card now" style="--c:${TYPES[live.type].c}">
-      <div class="lbl">Ahora · ${esc(TYPES[live.type].n)} · termina ${h12(live.start+live.dur)}</div>
+  const nowCard=live?`<section class="card now" style="--c:${TY(live.type).c}">
+      <div class="lbl">Ahora · ${esc(TY(live.type).n)} · termina ${h12(live.start+live.dur)}</div>
       <h2>${esc(live.title)}</h2>
       <div class="bar"><i style="width:${Math.round((nm-live.start)/live.dur*100)}%"></i></div>
       <div class="row"><span class="mut" style="font-size:14px">Quedan ${dur(live.start+live.dur-nm)}</span><span style="flex:1"></span>
@@ -126,8 +128,8 @@ function dayView(){
   const tot={};list.forEach(e=>{tot[e.type]=(tot[e.type]||0)+e.dur});
   const dn={};list.filter(e=>e.done).forEach(e=>{dn[e.type]=(dn[e.type]||0)+e.dur});
   const busy=list.reduce((a,e)=>a+e.dur,0);
-  const bal=Object.keys(TYPES).filter(t=>tot[t]||TYPES[t].goal).map(t=>{const g=TYPES[t].goal,v=tot[t]||0,mx=g||Math.max(...Object.values(tot),60);
-    return `<div class="r" style="--c:${TYPES[t].c}"><span class="chip" style="background:none;padding:0"><i class="dot"></i>${TYPES[t].n}</span><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div><em>${dur(v)}${g?' / '+dur(g):''}</em></div>`}).join('');
+  const bal=Object.keys(TYPES).filter(t=>tot[t]||TY(t).goal).map(t=>{const g=TY(t).goal,v=tot[t]||0,mx=g||Math.max(...Object.values(tot),60);
+    return `<div class="r" style="--c:${TY(t).c}"><span class="chip" style="background:none;padding:0"><i class="dot"></i>${TY(t).n}</span><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div><em>${dur(v)}${g?' / '+dur(g):''}</em></div>`}).join('');
   const goalMsg=(()=>{const g=TYPES.pipeline.goal,v=tot.pipeline||0;return v>=g?'Meta de pipeline cubierta.':`Te faltan ${dur(g-v)} de pipeline para tu meta.`})();
   const gp=gaps(k,isT?Math.max(8*60,Math.ceil(nm/15)*15):8*60);
   const t3=S.top3[k]||[{t:'',d:false},{t:'',d:false},{t:'',d:false}];
@@ -142,7 +144,7 @@ ${list.length?'':'<p class="card" style="padding:14px 16px;margin:0">Tu día est
   <aside class="side">
     <section class="card tool"><h3>Mis 3 de hoy</h3><div class="top3">${t3.map((x,i)=>`<label><input type="checkbox" data-t3c="${i}" ${x.d?'checked':''} aria-label="Hecho ${i+1}"><input type="text" data-t3="${i}" value="${esc(x.t)}" placeholder="Prioridad ${i+1}"></label>`).join('')}</div></section>
     <section class="card tool"><h3>Por agendar <button class="btn" id="auto">Acomodar en huecos</button></h3>
-      <div>${S.inbox.map(x=>`<div class="li" style="--c:${TYPES[x.type].c}"><i class="dot"></i><span class="t">${esc(x.title)} <span class="mut" style="font-size:13px">${dur(x.dur)}</span></span><button class="mini" data-sch="${x.id}">Agendar</button><button class="mini" data-rm="${x.id}" aria-label="Quitar">✕</button></div>`).join('')||'<p class="mut" style="margin:0;font-size:14px">Todo agendado.</p>'}</div>
+      <div>${[...S.inbox,...extFor(k)].map(x=>`<div class="li" style="--c:${TY(x.type).c}"><i class="dot"></i><span class="t">${esc(x.title)} <span class="mut" style="font-size:13px">${dur(x.dur)}${x.src?` · ${x.src==='deal'?'Pipeline':'Enfoque'}${x.date<k?' · atrasado':''}`:''}</span></span><button class="mini" data-sch="${x.id}">Agendar</button><button class="mini" data-rm="${x.id}" aria-label="Quitar">✕</button></div>`).join('')||'<p class="mut" style="margin:0;font-size:14px">Todo agendado.</p>'}</div>
       <form class="addf" id="inF"><input id="inT" placeholder="Nuevo pendiente" aria-label="Nuevo pendiente"><select id="inD" aria-label="Duración">${[15,30,45,60,90].map(m=>`<option value="${m}" ${m===30?'selected':''}>${dur(m)}</option>`).join('')}</select><button class="btn pri" aria-label="Agregar">+</button></form></section>
     <details class="more" ${moreOpen?'open':''}><summary>Más herramientas</summary><div class="side">
     <section class="card tool" id="timerT"><h3>Timer <span class="mut" id="tmLbl" style="font-size:13px;font-weight:500"></span></h3>
@@ -171,9 +173,9 @@ function weekView(){
   const sums={};let all=0,wl='';
   for(let i=0;i<7;i++){const d=addD(a,i),k=key(d),l=evOn(k);
     hd+=`<div class="hd${k===T?' is':''}">${DIA[d.getDay()].slice(0,3)}<b>${d.getDate()}</b></div>`;
-    cols+=`<div class="col" data-day="${k}" style="height:${H}px" role="button" aria-label="${DIA[d.getDay()]} ${d.getDate()}">${l.filter(e=>e.start+e.dur>W0*60&&e.start<W1*60).map(e=>{const s=Math.max(e.start,W0*60);l.forEach(()=>{});return `<div class="b" style="--c:${TYPES[e.type].c};top:${(s-W0*60)*P}px;height:${Math.max(4,(Math.min(e.start+e.dur,W1*60)-s)*P-1)}px">${esc(e.title)}</div>`}).join('')}</div>`;
+    cols+=`<div class="col" data-day="${k}" style="height:${H}px" role="button" aria-label="${DIA[d.getDay()]} ${d.getDate()}">${l.filter(e=>e.start+e.dur>W0*60&&e.start<W1*60).map(e=>{const s=Math.max(e.start,W0*60);l.forEach(()=>{});return `<div class="b" style="--c:${TY(e.type).c};top:${(s-W0*60)*P}px;height:${Math.max(4,(Math.min(e.start+e.dur,W1*60)-s)*P-1)}px">${esc(e.title)}</div>`}).join('')}</div>`;
     l.forEach(e=>{sums[e.type]=(sums[e.type]||0)+e.dur;all+=e.dur});
-    wl+=`<h4>${DIA[d.getDay()][0].toUpperCase()+DIA[d.getDay()].slice(1)} ${d.getDate()}</h4>`+(l.map(e=>`<div class="li" style="--c:${TYPES[e.type].c}" data-day="${k}"><i class="dot"></i><span class="t">${esc(e.title)}</span><span class="mut">${h12(e.start)}</span></div>`).join('')||'<div class="li mut">Libre</div>');}
+    wl+=`<h4>${DIA[d.getDay()][0].toUpperCase()+DIA[d.getDay()].slice(1)} ${d.getDate()}</h4>`+(l.map(e=>`<div class="li" style="--c:${TY(e.type).c}" data-day="${k}"><i class="dot"></i><span class="t">${esc(e.title)}</span><span class="mut">${h12(e.start)}</span></div>`).join('')||'<div class="li mut">Libre</div>');}
   $('#view').innerHTML=`<div class="card wk">${hd}${cols}</div><div class="card wl">${wl}</div>${legend()}`;
 }
 const legend=()=>`<div class="legend">${Object.values(TYPES).map(o=>`<span class="chip" style="--c:${o.c}"><i class="dot"></i>${o.n}</span>`).join('')}</div>`;
@@ -184,7 +186,7 @@ function monthView(){
   let h=['lun','mar','mié','jue','vie','sáb','dom'].map(d=>`<div class="dn">${d}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(st,i),k=key(d),l=evOn(k),m=l.reduce((a,e)=>a+e.dur,0),ty=[...new Set(l.map(e=>e.type))];
     if(i>=35&&d.getMonth()!==cur.getMonth())break;
-    h+=`<button data-day="${k}" class="${d.getMonth()!==cur.getMonth()?'out ':''}${k===T?'is':''}" aria-label="${d.getDate()} de ${MES[d.getMonth()]}, ${l.length} bloques"><span class="n">${d.getDate()}</span><span class="ds">${ty.map(t=>`<i class="dot" style="--c:${TYPES[t].c}"></i>`).join('')}</span>${m?`<span class="h">${dur(m)}</span>`:''}</button>`}
+    h+=`<button data-day="${k}" class="${d.getMonth()!==cur.getMonth()?'out ':''}${k===T?'is':''}" aria-label="${d.getDate()} de ${MES[d.getMonth()]}, ${l.length} bloques"><span class="n">${d.getDate()}</span><span class="ds">${ty.map(t=>`<i class="dot" style="--c:${TY(t).c}"></i>`).join('')}</span>${m?`<span class="h">${dur(m)}</span>`:''}</button>`}
   $('#view').innerHTML=`<div class="card mo">${h}</div>${legend()}`;
 }
 
@@ -232,7 +234,7 @@ $('#form').onsubmit=ev=>{ev.preventDefault();const[h,m]=($('#fS').value||'09:00'
 $('#fAx').onclick=ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;snap();const e=S.ev.find(x=>x.id===edit.id);
   if(a==='del'){S.ev=S.ev.filter(x=>x.id!==e.id);toast('Borrado',true)}
   if(a==='delS'){S.ev=S.ev.filter(x=>!(x.series===e.series&&x.date>=e.date));toast('Serie borrada desde este día',true)}
-  if(a==='done'){e.done=!e.done}
+  if(a==='done'){e.done=!e.done;if(e.done&&e.ext)onDone(e.ext)}
   if(a==='tmr'){e.date=key(addD(pk(e.date),1));toast('Pasado a mañana',true)}
   if(a==='dup'){S.ev.push({...e,id:uid(),start:e.start+e.dur,done:false});toast('Duplicado')}
   if(a==='tm'){startBlock(e)}
@@ -281,15 +283,15 @@ on(root,'click',ev=>{
   if(t.id==='slots'){const r=t.getBoundingClientRect(),m=Math.floor(((ev.clientY-r.top)/PX)/15)*15+H0*60;openEd({id:null,title:'',type:'pipeline',date:key(cur),start:m,dur:30,notes:'',done:false});return}
   const qa=t.closest('[data-qa]');if(qa){openEd({id:null,title:'',type:'pipeline',date:key(cur),start:Number(qa.dataset.qa),dur:30,notes:'',done:false});return}
   const tm=t.closest('[data-tm]');if(tm){startBlock(S.ev.find(x=>x.id===tm.dataset.tm));return}
-  const dn=t.closest('[data-done]');if(dn){const e=S.ev.find(x=>x.id===dn.dataset.done);e.done=true;save();render();toast('¡Hecho!');return}
+  const dn=t.closest('[data-done]');if(dn){const e=S.ev.find(x=>x.id===dn.dataset.done);e.done=true;if(e.ext)onDone(e.ext);save();render();toast('¡Hecho!');return}
   const fr=t.closest('[data-free]');if(fr){setTm(Number(fr.dataset.free),'Enfoque libre',null,false);return}
   if(t.id==='tmGo'){TM.run?pause():(TM.left<=0?setTm(Math.round(TM.total/60),TM.label,TM.id):play());return}
   if(t.id==='tmRs'){TM.run=false;TM.left=TM.total;saveTm();paintTimer();return}
   const dy=t.closest('[data-day]');if(dy){cur=pk(dy.dataset.day);view='day';render();scrollTo(0,0);return}
   const mo=t.closest('[data-mon]');if(mo){cur=new Date(cur.getFullYear(),Number(mo.dataset.mon),1);view='month';render();return}
-  const sc=t.closest('[data-sch]');if(sc){const x=S.inbox.find(i=>i.id===sc.dataset.sch);if(place(x)){S.inbox=S.inbox.filter(i=>i!==x);save();render()}return}
-  const rm=t.closest('[data-rm]');if(rm){snap();S.inbox=S.inbox.filter(i=>i.id!==rm.dataset.rm);save();render();toast('Quitado',true);return}
-  if(t.id==='auto'){snap();let n=0;S.inbox=S.inbox.filter(x=>{const ok=place(x,true);if(ok)n++;return!ok});save();render();toast(n?`${n} pendiente(s) acomodados`:'No hay huecos libres',!!n);return}
+  const sc=t.closest('[data-sch]');if(sc){const x=S.inbox.find(i=>i.id===sc.dataset.sch)||EXT.find(i=>i.id===sc.dataset.sch);if(place(x)){S.inbox=S.inbox.filter(i=>i!==x);save();render()}return}
+  const rm=t.closest('[data-rm]');if(rm){snap();if(EXT.some(i=>i.id===rm.dataset.rm))(S.dis||(S.dis={}))[rm.dataset.rm]=true;S.inbox=S.inbox.filter(i=>i.id!==rm.dataset.rm);save();render();toast('Quitado',true);return}
+  if(t.id==='auto'){snap();let n=0;S.inbox=S.inbox.filter(x=>{const ok=place(x,true);if(ok)n++;return!ok});extFor(key(cur)).forEach(x=>{if(place(x,true))n++});save();render();toast(n?`${n} pendiente(s) acomodados`:'No hay huecos libres',!!n);return}
   if(t.id==='cpy'){const k=key(cur),txt=`Plan ${DIA[cur.getDay()]} ${cur.getDate()} de ${MES[cur.getMonth()]}\n`+evOn(k).map(e=>`${e.done?'✓':'•'} ${h12(e.start)} – ${e.title} (${dur(e.dur)})`).join('\n');
     try{navigator.clipboard.writeText(txt).then(()=>toast('Plan copiado'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}return}
   if(t.id==='mvT'){snap();const k=key(cur),nk=key(addD(cur,1));let n=0;S.ev.forEach(e=>{if(e.date===k&&!e.done&&e.type!=='refill'&&e.type!=='enfoque'){e.date=nk;n++}});save();render();toast(`${n} bloque(s) pasados a mañana`,true);return}
@@ -299,7 +301,7 @@ on(root,'click',ev=>{
 });
 function place(x,quiet){const k=key(cur),isT=k===key(new Date()),from=isT?Math.max(8*60,Math.ceil(nowMin()/15)*15):8*60;const g=gaps(k,from).find(([a,b])=>b-a>=x.dur);
   if(!g){if(!quiet)toast('No cabe hoy — prueba mañana');return false}
-  S.ev.push({id:uid(),date:k,title:x.title,type:x.type,start:g[0],dur:x.dur,notes:'',done:false});if(!quiet)toast(`Agendado a las ${h12(g[0])}`);return true}
+  S.ev.push({id:uid(),date:k,title:x.title,type:x.type,start:g[0],dur:x.dur,notes:x.notes||'',done:false,...(x.src?{ext:x.id}:{})});if(!quiet)toast(`Agendado a las ${h12(g[0])}`);return true}
 function parseQ(raw){
   const T=new Date();T.setHours(0,0,0,0);let s=' '+raw+' ',d=new Date(cur),st=null,du=null,m;
   if(/(^|\s)mañana(\s|$)/i.test(s)){d=addD(T,1);s=s.replace(/(^|\s)mañana(?=\s|$)/i,' ')}
@@ -310,7 +312,7 @@ function parseQ(raw){
   else if(m=s.match(/(?:a las\s+)?(\d{1,2}):(\d{2})/i)){let h=Number(m[1]);if(h<7)h+=12;st=h*60+Number(m[2]);s=s.replace(m[0],' ')}
   else if(m=s.match(/a las\s+(\d{1,2})(?!\d)/i)){let h=Number(m[1]);if(h<7)h+=12;st=h*60;s=s.replace(m[0],' ')}
   const low=raw.toLowerCase();
-  const ty=/m[ée]dic|doctor|dentist|pediatr|cita|almuerzo|gym|personal/.test(low)?'cita':/refill|ruta/.test(low)?'refill':/reuni|meeting|zoom|llamada con|visita/.test(low)?'reunion':/cobr|zoho|factur|pago|banco|inventario/.test(low)?'admin':/enfoque|planear|prioridad/.test(low)?'enfoque':'pipeline';
+  const ty=/m[ée]dic|doctor|dentist|pediatr|cita|almuerzo|gym|personal/.test(low)?'cita':/reuni|meeting|zoom|llamada con|visita/.test(low)?'reunion':/cobr|zoho|factur|pago|banco|inventario/.test(low)?'admin':/enfoque|planear|prioridad/.test(low)?'enfoque':'pipeline';
   return {title:s.replace(/\s+/g,' ').trim()||'Sin título',date:key(d),start:st,dur:du||30,type:ty};
 }
 on(root,'change',ev=>{const c=ev.target.dataset?.cfg;if(!c)return;snap();S.cfg[c]=Number(ev.target.value);if(S.cfg.h1-S.cfg.h0<6)S.cfg.h1=S.cfg.h0+10;applyCfg();save();render();toast('Ajuste guardado',true)});

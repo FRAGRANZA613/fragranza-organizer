@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import {
   Boxes,
   CalendarClock,
+  CalendarDays,
   Home,
   ListChecks,
   LogOut,
@@ -30,6 +31,7 @@ type Section = {
 
 const SECTIONS: Section[] = [
   { href: "/", label: "Inicio", icon: Home },
+  { href: "/dia", label: "Mi día", icon: CalendarDays },
   { href: "/enfoque", label: "Enfoque", icon: ListChecks },
   { href: "/scents", label: "Scent Scheduler", icon: CalendarClock },
   { href: "/precios", label: "Precios", icon: Tag },

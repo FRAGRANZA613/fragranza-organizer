@@ -15,7 +15,7 @@ const TYPES={
   enfoque:{n:'Enfoque',c:'#c99400'},
   admin:{n:'Admin / cobros',c:'#5d6772'}
 };
-const TY=t=>TY(t)||TYPES.admin;
+const TY=t=>TYPES[t]||TYPES.admin;
 const EXT=(typeof opts!=='undefined'&&opts.external)||[];
 const onDone=(typeof opts!=='undefined'&&opts.onDone)||(()=>{});
 const DURS=[15,30,45,60,90,120];

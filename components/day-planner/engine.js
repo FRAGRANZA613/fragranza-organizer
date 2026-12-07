@@ -67,6 +67,8 @@ function sample(){
 }
 let S=opts.initial&&opts.initial.ev?opts.initial:{ev:[],inbox:[],top3:{},notes:{}};
 S.top3=S.top3||{};S.notes=S.notes||{};S.inbox=S.inbox||[];
+// Los refills ya no van en el calendario.
+S.ev=S.ev.filter(e=>e.type!=='refill');
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>opts.save(JSON.parse(JSON.stringify(S))),600)};
 function applyCfg(){S.cfg=Object.assign({h0:6,h1:22,goal:120},S.cfg||{});H0=S.cfg.h0;H1=S.cfg.h1;TYPES.pipeline.goal=S.cfg.goal}
 applyCfg();

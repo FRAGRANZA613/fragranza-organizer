@@ -63,7 +63,7 @@ export async function GET(_req: Request, { params }: { params: { token: string }
   const stamp = now.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
 
   const blocks: Block[] = (data.ev ?? []).filter(
-    (e: Block) => e && e.date >= from && e.date <= to
+    (e: Block) => e && e.type !== "refill" && e.date >= from && e.date <= to
   );
 
   const lines = [

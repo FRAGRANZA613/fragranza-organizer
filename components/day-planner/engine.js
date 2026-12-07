@@ -69,7 +69,7 @@ let S=opts.initial&&opts.initial.ev?opts.initial:{ev:[],inbox:[],top3:{},notes:{
 S.top3=S.top3||{};S.notes=S.notes||{};S.inbox=S.inbox||[];
 // Los refills ya no van en el calendario.
 S.ev=S.ev.filter(e=>e.type!=='refill');
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>opts.save(JSON.parse(JSON.stringify(S))),600)};
+let saveT,pending=false;const save=()=>{clearTimeout(saveT);pending=true;saveT=setTimeout(()=>{pending=false;opts.save(JSON.parse(JSON.stringify(S)))},600)};
 function applyCfg(){S.cfg=Object.assign({h0:6,h1:22,goal:120},S.cfg||{});H0=S.cfg.h0;H1=S.cfg.h1;TYPES.pipeline.goal=S.cfg.goal}
 applyCfg();
 let U=null;const snap=()=>{U=JSON.stringify(S)};
@@ -351,5 +351,10 @@ function scrollNow(){const tl=$('#tl');if(!tl)return;const nm=Math.max(nowMin()-
 
 render();setTimeout(scrollNow,300);
 
-return ()=>{offs.forEach(f=>f());timers.forEach(clearInterval);clearTimeout(saveT);opts.save(JSON.parse(JSON.stringify(S)))};
+const stop=()=>{offs.forEach(f=>f());timers.forEach(clearInterval);if(pending){clearTimeout(saveT);opts.save(JSON.parse(JSON.stringify(S)))}};
+// Cambios que llegan de otro equipo (tablet, teléfono). No se aplican si hay
+// algo a medio editar aquí; la próxima revisión los vuelve a intentar.
+stop.replace=d=>{if(!d||!d.ev||pending||edit||drag||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return false;
+  S=d;S.top3=S.top3||{};S.notes=S.notes||{};S.inbox=S.inbox||[];S.ev=S.ev.filter(e=>e.type!=='refill');applyCfg();render();return true};
+return stop;
 }

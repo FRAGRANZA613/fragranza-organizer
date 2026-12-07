@@ -7,4 +7,4 @@ export function startPlanner(
     onDone?: (ext: string) => void | Promise<void>;
     save: (data: unknown) => void | Promise<void>;
   }
-): () => void;
+): (() => void) & { replace: (data: unknown) => boolean };

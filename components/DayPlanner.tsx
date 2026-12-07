@@ -25,9 +25,10 @@ interface Props {
   userId: string;
   initial: unknown;
   external: ExternalTask[];
+  icsUrl: string;
 }
 
-export function DayPlanner({ userId, initial, external }: Props) {
+export function DayPlanner({ userId, initial, external, icsUrl }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
@@ -39,6 +40,7 @@ export function DayPlanner({ userId, initial, external }: Props) {
     const stop = startPlanner(root, {
       initial,
       external,
+      icsUrl,
       // Hecho en el calendario = hecho en Enfoque.
       onDone: async (ext: string) => {
         if (!ext.startsWith("item:")) return;

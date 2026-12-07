@@ -2,6 +2,7 @@
 // los seguimientos del Pipeline y los pendientes de Enfoque que tienen fecha,
 // para que aparezcan solos en "Por agendar" el día que tocan.
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { supabaseServer } from "@/lib/supabase/server";
 import { DayPlanner, type ExternalTask } from "@/components/DayPlanner";
 
@@ -28,7 +29,7 @@ export default async function DiaPage() {
   if (!user) redirect("/login");
 
   const [{ data }, { data: deals }, { data: items }] = await Promise.all([
-    supabase.from("planner_state").select("data").eq("user_id", user.id).maybeSingle(),
+    supabase.from("planner_state").select("data, ics_token").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("deals")
       .select("id, contact, company, next_step, follow_up_on, stage")
@@ -65,5 +66,27 @@ export default async function DiaPage() {
       })),
   ];
 
-  return <DayPlanner userId={user.id} initial={data?.data ?? null} external={external} />;
+  // Enlace privado para suscribir el calendario en el iPhone. Si la persona
+  // nunca guardó nada, se crea su registro para que tenga token desde ya.
+  let token = data?.ics_token as string | undefined;
+  if (!token) {
+    const { data: row } = await supabase
+      .from("planner_state")
+      .upsert({ user_id: user.id, data: { ev: [], inbox: [], top3: {}, notes: {} } })
+      .select("ics_token")
+      .maybeSingle();
+    token = row?.ics_token;
+  }
+  const h = headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "fragranza-organizer.vercel.app";
+  const icsUrl = token ? `https://${host}/api/ics/${token}` : "";
+
+  return (
+    <DayPlanner
+      userId={user.id}
+      initial={data?.data ?? null}
+      external={external}
+      icsUrl={icsUrl}
+    />
+  );
 }

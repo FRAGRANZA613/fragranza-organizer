@@ -3,6 +3,7 @@ export function startPlanner(
   opts: {
     initial: unknown;
     external?: unknown[];
+    icsUrl?: string;
     onDone?: (ext: string) => void | Promise<void>;
     save: (data: unknown) => void | Promise<void>;
   }

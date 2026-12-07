@@ -18,6 +18,7 @@ const TYPES={
 const TY=t=>TYPES[t]||TYPES.admin;
 const EXT=(typeof opts!=='undefined'&&opts.external)||[];
 const onDone=(typeof opts!=='undefined'&&opts.onDone)||(()=>{});
+const ICS=(typeof opts!=='undefined'&&opts.icsUrl)||'';
 const DURS=[15,30,45,60,90,120];
 const PX=1.4;let H0=6,H1=22;
 const $=s=>root.querySelector(s);
@@ -148,6 +149,7 @@ ${list.length?'':'<p class="card" style="padding:14px 16px;margin:0">Tu día est
       <div>${[...S.inbox,...extFor(k)].map(x=>`<div class="li" style="--c:${TY(x.type).c}"><i class="dot"></i><span class="t">${esc(x.title)} <span class="mut" style="font-size:13px">${dur(x.dur)}${x.src?` · ${x.src==='deal'?'Pipeline':'Enfoque'}${x.date<k?' · atrasado':''}`:''}</span></span><button class="mini" data-sch="${x.id}">Agendar</button><button class="mini" data-rm="${x.id}" aria-label="Quitar">✕</button></div>`).join('')||'<p class="mut" style="margin:0;font-size:14px">Todo agendado.</p>'}</div>
       <form class="addf" id="inF"><input id="inT" placeholder="Nuevo pendiente" aria-label="Nuevo pendiente"><select id="inD" aria-label="Duración">${[15,30,45,60,90].map(m=>`<option value="${m}" ${m===30?'selected':''}>${dur(m)}</option>`).join('')}</select><button class="btn pri" aria-label="Agregar">+</button></form></section>
     <details class="more" ${moreOpen?'open':''}><summary>Más herramientas</summary><div class="side">
+    ${ICS?`<section class="card tool"><h3>Avisos en el iPhone</h3><p class="mut" style="font-size:14px;margin:0 0 10px">Abre esto en tu iPhone y toca <b>Suscribirse</b>. Tus bloques salen en el calendario del teléfono con aviso 5 min antes, aunque esta página esté cerrada.</p><div class="acts"><a class="btn pri" href="${esc(ICS.replace(/^https?:/,'webcal:'))}" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Agregar al iPhone</a><button class="btn" id="cpIcs">Copiar enlace</button></div><p class="mut" style="font-size:12px;margin:8px 0 0;overflow-wrap:anywhere">${esc(ICS)}</p></section>`:''}
     <section class="card tool" id="timerT"><h3>Timer <span class="mut" id="tmLbl" style="font-size:13px;font-weight:500"></span></h3>
       <div class="tmr" id="tmBig">25:00</div>
       <div class="pre">${[[15,'15 min'],[25,'Pomodoro 25'],[45,'45 min'],[60,'1 hora']].map(([m,l])=>`<button data-free="${m}">${l}</button>`).join('')}</div>
@@ -293,6 +295,7 @@ on(root,'click',ev=>{
   const sc=t.closest('[data-sch]');if(sc){const x=S.inbox.find(i=>i.id===sc.dataset.sch)||EXT.find(i=>i.id===sc.dataset.sch);if(place(x)){S.inbox=S.inbox.filter(i=>i!==x);save();render()}return}
   const rm=t.closest('[data-rm]');if(rm){snap();if(EXT.some(i=>i.id===rm.dataset.rm))(S.dis||(S.dis={}))[rm.dataset.rm]=true;S.inbox=S.inbox.filter(i=>i.id!==rm.dataset.rm);save();render();toast('Quitado',true);return}
   if(t.id==='auto'){snap();let n=0;S.inbox=S.inbox.filter(x=>{const ok=place(x,true);if(ok)n++;return!ok});extFor(key(cur)).forEach(x=>{if(place(x,true))n++});save();render();toast(n?`${n} pendiente(s) acomodados`:'No hay huecos libres',!!n);return}
+  if(t.id==='cpIcs'){try{navigator.clipboard.writeText(ICS).then(()=>toast('Enlace copiado'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}return}
   if(t.id==='cpy'){const k=key(cur),txt=`Plan ${DIA[cur.getDay()]} ${cur.getDate()} de ${MES[cur.getMonth()]}\n`+evOn(k).map(e=>`${e.done?'✓':'•'} ${h12(e.start)} – ${e.title} (${dur(e.dur)})`).join('\n');
     try{navigator.clipboard.writeText(txt).then(()=>toast('Plan copiado'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}return}
   if(t.id==='mvT'){snap();const k=key(cur),nk=key(addD(cur,1));let n=0;S.ev.forEach(e=>{if(e.date===k&&!e.done&&e.type!=='refill'&&e.type!=='enfoque'){e.date=nk;n++}});save();render();toast(`${n} bloque(s) pasados a mañana`,true);return}

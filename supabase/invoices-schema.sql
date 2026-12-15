@@ -52,29 +52,45 @@ create trigger invoices_touch before update on public.invoices
 
 alter table public.invoices enable row level security;
 
--- Visibility model: an invoice is private to its assignee.
--- A user can see (and edit / delete) only invoices where assigned_to = auth.uid().
--- The creator can always see invoices they created (so they can hand-off).
+-- Visibility model: invoices are private to admins (profiles.is_admin and
+-- profiles.active). Nobody else can read, add, change or delete them.
+-- is_admin() needs public.profiles.is_admin, added by access-schema.sql.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $fn$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and is_admin and active
+  );
+$fn$;
+
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to authenticated;
+
 drop policy if exists "invoices read"   on public.invoices;
 drop policy if exists "invoices insert" on public.invoices;
 drop policy if exists "invoices update" on public.invoices;
 drop policy if exists "invoices delete" on public.invoices;
 create policy "invoices read"
   on public.invoices for select to authenticated
-  using (assigned_to = auth.uid() or created_by = auth.uid());
+  using (public.is_admin());
 create policy "invoices insert"
   on public.invoices for insert to authenticated
-  with check (auth.uid() is not null);
+  with check (public.is_admin());
 create policy "invoices update"
   on public.invoices for update to authenticated
-  using (assigned_to = auth.uid() or created_by = auth.uid())
-  with check (assigned_to = auth.uid() or created_by = auth.uid());
+  using (public.is_admin())
+  with check (public.is_admin());
 create policy "invoices delete"
   on public.invoices for delete to authenticated
-  using (assigned_to = auth.uid() or created_by = auth.uid());
+  using (public.is_admin());
 
 alter publication supabase_realtime add table public.invoices;
 
 -- =====================================================================
--- Done. The Invoices tab in the Organizer is now ready.
+-- Done. The Invoices page (/invoices) in the Organizer is now ready.
 -- =====================================================================

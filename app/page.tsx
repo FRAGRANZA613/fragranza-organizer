@@ -1,5 +1,6 @@
 // Home page — server component. Arriba, el resumen del día; abajo, el
-// organizador de siempre con sus tareas, calendario y facturas.
+// organizador de siempre con sus tareas y calendario. Las facturas viven en
+// /invoices, solo para administradores.
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Organizer } from "@/components/Organizer";
@@ -26,7 +27,6 @@ export default async function Home() {
   const [
     { data: items },
     { data: members },
-    { data: invoices },
     { data: enfoque },
     { data: deals },
     { count: atrasados },
@@ -40,10 +40,6 @@ export default async function Home() {
       .select("id, email, display_name, active, is_admin")
       .order("email", { ascending: true }),
     supabase
-      .from("invoices")
-      .select("*")
-      .order("due_date", { ascending: true, nullsFirst: false }),
-    supabase
       .from("items")
       .select("id, title, category, urgent, due, deal_id, action_type, focus_on")
       .neq("status", "done")
@@ -52,7 +48,7 @@ export default async function Home() {
       .order("due", { ascending: true, nullsFirst: false }),
     supabase
       .from("deals")
-      .select("id, contact, company, value_usd, stage, next_step, follow_up_on")
+      .select("id, contact, company, value_usd, stage, next_step, follow_up_on, expected_close_on")
       .not("stage", "in", "(ganado,perdido)"),
     supabase
       .from("items")
@@ -81,23 +77,27 @@ export default async function Home() {
     };
   });
 
+  const toCall = (d: NonNullable<typeof deals>[number]): BriefCall => ({
+    id: d.id,
+    contact: d.contact,
+    company: d.company,
+    value_usd: Number(d.value_usd ?? 0),
+    next_step: d.next_step ?? "",
+    follow_up_on: d.follow_up_on,
+    expected_close_on: d.expected_close_on ?? null,
+  });
+  const byValue = (a: BriefCall, b: BriefCall) => b.value_usd - a.value_usd;
+
   const llamarHoy: BriefCall[] = (deals ?? [])
     .filter((d) => d.follow_up_on && d.follow_up_on <= hoy)
-    .sort((a, b) => Number(b.value_usd ?? 0) - Number(a.value_usd ?? 0))
-    .map((d) => ({
-      id: d.id,
-      contact: d.contact,
-      company: d.company,
-      value_usd: Number(d.value_usd ?? 0),
-      next_step: d.next_step ?? "",
-      follow_up_on: d.follow_up_on,
-    }));
+    .map(toCall)
+    .sort(byValue);
 
-  const pendientes = (invoices ?? []).filter((inv) => !inv.paid);
-  const porCobrar = {
-    total: pendientes.reduce((sum, inv) => sum + Number(inv.amount_due ?? 0), 0),
-    cuantas: pendientes.length,
-  };
+  // Deals sitting in the last open stage of the pipeline.
+  const porCerrar: BriefCall[] = (deals ?? [])
+    .filter((d) => d.stage === "por_cerrar")
+    .map(toCall)
+    .sort(byValue);
 
   const nombre =
     (members ?? []).find((m) => m.id === user.id)?.display_name?.split(" ")[0] ?? "";
@@ -108,7 +108,7 @@ export default async function Home() {
         <TodayBrief
           hoy={briefItems}
           llamarHoy={llamarHoy}
-          porCobrar={porCobrar}
+          porCerrar={porCerrar}
           atrasados={atrasados ?? 0}
           nombre={nombre}
         />
@@ -116,7 +116,7 @@ export default async function Home() {
       <Organizer
         initialItems={items ?? []}
         initialMembers={members ?? []}
-        initialInvoices={invoices ?? []}
+        initialInvoices={[]}
         currentUser={{
           id: user.id,
           email: user.email ?? "",

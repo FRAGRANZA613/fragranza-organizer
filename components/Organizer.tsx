@@ -61,6 +61,12 @@ interface Props {
   initialMembers: Member[];
   initialInvoices: Invoice[];
   currentUser: { id: string; email: string };
+  /**
+   * "items" is Home: tasks and calendar. "invoices" is the Invoices page,
+   * which shows only the invoices view. They are separate pages so invoices
+   * never sit one tap away from the shared task list.
+   */
+  mode?: "items" | "invoices";
 }
 
 const TYPE_LABEL: Record<ItemType, string> = {
@@ -124,6 +130,7 @@ export function Organizer({
   initialMembers,
   initialInvoices,
   currentUser,
+  mode = "items",
 }: Props) {
   const supabase = supabaseBrowser();
 
@@ -131,7 +138,9 @@ export function Organizer({
   const [members, setMembers] = useState<Member[]>(initialMembers);
   const [invoices, setInvoices] = useState<Invoice[]>(initialInvoices);
 
-  const [view, setView] = useState<"list" | "calendar" | "invoices">("list");
+  const [view, setView] = useState<"list" | "calendar" | "invoices">(
+    mode === "invoices" ? "invoices" : "list"
+  );
 
   // Invoice form state
   const [showInvoiceForm, setShowInvoiceForm] = useState(false);
@@ -532,6 +541,8 @@ export function Organizer({
     <div className="min-h-screen bg-bg">
       
       <main className="max-w-6xl mx-auto px-6 py-8">
+        {mode === "items" && (
+        <>
         {/* Stat strip */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {[
@@ -570,14 +581,6 @@ export function Organizer({
               }`}
             >
               Calendar
-            </button>
-            <button
-              onClick={() => setView("invoices")}
-              className={`px-4 py-2 text-sm ${
-                view === "invoices" ? "bg-accent text-white" : "text-ink hover:bg-gray-50"
-              }`}
-            >
-              Invoices
             </button>
           </div>
 
@@ -634,6 +637,8 @@ export function Organizer({
             + New item
           </button>
         </section>
+        </>
+        )}
 
         {/* List view */}
         {view === "list" && (

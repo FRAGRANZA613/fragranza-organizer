@@ -18,6 +18,7 @@ import {
   LogOut,
   Menu,
   Navigation,
+  Receipt,
   Tag,
   TrendingUp,
   Users,
@@ -36,6 +37,8 @@ type Group = {
   label: string;
   /** Always-open groups have no toggle. */
   pinned?: boolean;
+  /** Shown only to admins. The page checks again on the server. */
+  adminOnly?: boolean;
   sections: Section[];
 };
 
@@ -70,6 +73,12 @@ const GROUPS: Group[] = [
       { href: "/ruta", label: "Route", icon: Navigation },
     ],
   },
+  {
+    id: "finance",
+    label: "Finance",
+    adminOnly: true,
+    sections: [{ href: "/invoices", label: "Invoices", icon: Receipt }],
+  },
 ];
 
 const SECTIONS: Section[] = [HOME, ...GROUPS.flatMap((g) => g.sections)];
@@ -77,7 +86,13 @@ const SECTIONS: Section[] = [HOME, ...GROUPS.flatMap((g) => g.sections)];
 /** Pages that are their own thing and get no app bar. */
 const HIDDEN_ON = ["/login", "/auth"];
 
-export function AppMenu({ email }: { email: string }) {
+export function AppMenu({
+  email,
+  isAdmin,
+}: {
+  email: string;
+  isAdmin: boolean;
+}) {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   /* Groups the person opened by hand; the group of the current page and the
@@ -168,7 +183,7 @@ export function AppMenu({ email }: { email: string }) {
             </div>
 
             <div className="flex-1 overflow-y-auto p-2">
-              {GROUPS.map((g, gi) => {
+              {GROUPS.filter((g) => isAdmin || !g.adminOnly).map((g, gi) => {
                 const holdsCurrent = g.sections.some((x) => isActive(x.href));
                 const isOpen = g.pinned || holdsCurrent || !!expanded[g.id];
                 return (

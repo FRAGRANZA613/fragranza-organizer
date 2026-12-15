@@ -26,10 +26,21 @@ export default async function RootLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Admin-only sections of the menu. The pages themselves check again.
+  let isAdmin = false;
+  if (user) {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+    isAdmin = me?.is_admin === true;
+  }
+
   return (
     <html lang="es">
       <body>
-        <AppMenu email={user?.email ?? ""} />
+        <AppMenu email={user?.email ?? ""} isAdmin={isAdmin} />
         {children}
       </body>
     </html>

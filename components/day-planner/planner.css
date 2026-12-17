@@ -147,6 +147,21 @@
 .mdp .acts .btn{flex:1 1 auto}
 .mdp .toast{position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 .mdp .toast.on{opacity:1;pointer-events:auto}
+.mdp .sov{position:fixed;inset:0;z-index:55;display:none;background:#0006;justify-content:center;align-items:flex-start;padding:12px}
+.mdp .sov.on{display:flex}
+.mdp .spn{width:min(640px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px #0004}
+.mdp .sbar{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line);color:var(--mut)}
+.mdp .sbar input{flex:1;min-height:44px;border:0;background:none;font-size:17px;color:var(--ink);outline:none}
+.mdp .sres{overflow:auto;padding:4px 14px 14px}
+.mdp .sres h4{margin:14px 0 4px;font-size:13px;color:var(--mut);font-weight:650}
+.mdp .sres .hit{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px 6px;border-top:1px solid var(--line);border-radius:8px}
+.mdp .sres .hit:hover{background:var(--soft)}
+.mdp .sres .hit .dot{margin-top:7px}
+.mdp .sres .hit b{display:block;font-weight:650}
+.mdp .sres .hit small{color:var(--mut);font-size:13px}
+.mdp .sres .snip{display:block;font-size:14px;color:var(--ink);margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mdp .sres mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.mdp .sres .empty{color:var(--mut);padding:18px 4px;font-size:15px}
 .mdp .toast button{margin-left:10px;color:var(--acc);font-weight:700;min-height:32px}
 .mdp .sh select{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink)}
 .mdp .sh .chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500}

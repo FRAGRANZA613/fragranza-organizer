@@ -343,6 +343,43 @@ on(root,'input',ev=>{const t=ev.target,k=key(cur);
 on(root,'keydown',ev=>{const e=ev.target.closest?.('.ev');if(e&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openEd(S.ev.find(x=>x.id===e.dataset.id))}});
 
 on(root,'toggle',ev=>{if(ev.target.classList?.contains('more'))moreOpen=ev.target.open},true);
+/* ---------- buscador ---------- */
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fdate=k=>{const d=pk(k);return `${DIA[d.getDay()].slice(0,3)} ${d.getDate()} ${MES[d.getMonth()].slice(0,3)} ${d.getFullYear()}`};
+function hl(text,q){const t=String(text||''),n=norm(t),i=n.indexOf(q);if(i<0)return esc(t);return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
+function snip(text,q){const t=String(text||''),i=norm(t).indexOf(q);if(i<0)return '';const a=Math.max(0,i-60),b=Math.min(t.length,i+q.length+90);return (a?'…':'')+hl(t.slice(a,b),q)+(b<t.length?'…':'')}
+function runSearch(){
+  const q=norm($('#sq').value.trim()),out=$('#sres');
+  if(q.length<2){out.innerHTML='<p class="empty">Escribe al menos 2 letras. Busca en los títulos, en las notas de cada bloque, en las notas del día y en “Por agendar”.</p>';return}
+  const T=key(new Date());
+  const ev=S.ev.filter(e=>norm(e.title).includes(q)||norm(e.notes).includes(q));
+  const up=ev.filter(e=>e.date>=T).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
+  const past=ev.filter(e=>e.date<T).sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
+  const days=Object.entries(S.notes||{}).filter(([k,v])=>norm(v).includes(q)).sort((a,b)=>b[0].localeCompare(a[0]));
+  const inb=S.inbox.filter(x=>norm(x.title).includes(q));
+  const row=e=>`<button class="hit" data-go="${e.id}" style="--c:${TY(e.type).c}"><i class="dot"></i><span style="flex:1"><b>${hl(e.title,q)}</b><small>${fdate(e.date)} · ${h12(e.start)} · ${dur(e.dur)}${e.done?' · ✓ hecho':''}</small>${norm(e.notes).includes(q)?`<span class="snip">${snip(e.notes,q)}</span>`:''}</span></button>`;
+  let h='';
+  if(days.length)h+=`<h4>Notas del día (${days.length})</h4>`+days.slice(0,30).map(([k,v])=>`<button class="hit" data-gday="${k}"><span style="flex:1"><b>${fdate(k)}</b><span class="snip">${snip(v,q)}</span></span></button>`).join('');
+  if(up.length)h+=`<h4>Próximos (${up.length})</h4>`+up.slice(0,40).map(row).join('');
+  if(inb.length)h+=`<h4>Por agendar (${inb.length})</h4>`+inb.map(x=>`<div class="hit" style="--c:${TY(x.type).c}"><i class="dot"></i><span><b>${hl(x.title,q)}</b><small>${dur(x.dur)} · sin hora</small></span></div>`).join('');
+  if(past.length)h+=`<h4>Pasados (${past.length})</h4>`+past.slice(0,40).map(row).join('');
+  out.innerHTML=h||`<p class="empty">No encontré nada con “${esc($('#sq').value.trim())}”.</p>`;
+}
+function openSearch(){$('#sov').classList.add('on');runSearch();setTimeout(()=>{$('#sq').focus();$('#sq').select()},30)}
+const closeSearch=()=>$('#sov').classList.remove('on');
+$('#sbtn').onclick=openSearch;
+$('#sx').onclick=closeSearch;
+$('#sq').oninput=runSearch;
+$('#sov').onclick=ev=>{
+  if(ev.target.id==='sov'){closeSearch();return}
+  const g=ev.target.closest('[data-go]');if(g){const e=S.ev.find(x=>x.id===g.dataset.go);if(!e)return;closeSearch();cur=pk(e.date);view='day';render();openEd(e);return}
+  const d=ev.target.closest('[data-gday]');if(d){closeSearch();cur=pk(d.dataset.gday);view='day';moreOpen=true;render();setTimeout(()=>{const n=$('#notes');n&&n.scrollIntoView({block:'center'})},50)}
+};
+on(document,'keydown',ev=>{
+  if(ev.key==='Escape'&&$('#sov').classList.contains('on')){closeSearch();return}
+  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+  if(!typing&&!edit&&(ev.key==='/'||((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='k'))){ev.preventDefault();openSearch()}
+});
 $('#fab').onclick=()=>{const isT=key(cur)===key(new Date());openEd({id:null,title:'',type:'pipeline',date:key(cur),start:isT?Math.ceil(nowMin()/15)*15:9*60,dur:30,notes:'',done:false})};
 $('#prev').onclick=()=>{step(-1)};$('#next').onclick=()=>{step(1)};
 $('#tday').onclick=()=>{cur=new Date();cur.setHours(0,0,0,0);render();if(view==='day')scrollNow()};

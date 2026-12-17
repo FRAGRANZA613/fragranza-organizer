@@ -4,7 +4,7 @@ export const MARKUP = `<header class="top"><div class="in">
   <div class="seg" role="group" aria-label="Vista">
     <button data-v="day" aria-pressed="true">Día</button><button data-v="week" aria-pressed="false">Semana</button><button data-v="month" aria-pressed="false">Mes</button><button data-v="year" aria-pressed="false">Año</button>
   </div>
-  <div class="nav"><button id="prev" aria-label="Anterior">‹</button><button id="tday" class="today">Hoy</button><button id="next" aria-label="Siguiente">›</button></div>
+  <div class="nav"><button id="sbtn" aria-label="Buscar" title="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:middle"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button id="prev" aria-label="Anterior">‹</button><button id="tday" class="today">Hoy</button><button id="next" aria-label="Siguiente">›</button></div>
 </div></header>
 <main id="view"></main>
 <div class="tbar" id="tbar" role="timer" aria-live="off"><div class="tt"><span id="tbl">Timer</span><b id="tbt">00:00</b></div><button id="tbp" aria-label="Pausar">❚❚</button><button id="tbx" aria-label="Detener">✕</button></div>
@@ -22,5 +22,8 @@ export const MARKUP = `<header class="top"><div class="in">
     <div class="acts" id="fAx"></div>
     <div class="acts"><button type="button" class="btn" id="fC">Cancelar</button><button class="btn pri">Guardar</button></div>
   </form>
+</div>
+<div class="sov" id="sov" role="dialog" aria-modal="true" aria-label="Buscar">
+  <div class="spn"><div class="sbar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Buscar bloques y notas…" autocomplete="off" aria-label="Buscar"><button id="sx" class="btn">Cerrar</button></div><div id="sres" class="sres"></div></div>
 </div>
 <div class="toast" id="toast"></div>`;
